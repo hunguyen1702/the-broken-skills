@@ -30,7 +30,7 @@ Done when the user tells you to init. A correction is not approval.
 
 ## 5. Init
 
-1. Run `minimap.py install <home>`. It runs `git init` when needed, copies the script to `.minimap/bin/`, creates `repos.example` and `repos.local`, adds `repos.local` to `.gitignore`, installs a pre-commit hook that runs `check-paths`, and creates the `.claude/skills/` and `.agents/skills/` folders that child skills get linked into.
+1. Run `minimap.py install <home>`. It runs `git init` when needed, copies the script to `.minimap/bin/`, creates `repos.example` and `repos.local`, adds `repos.local` to `.gitignore`, installs a pre-commit hook that runs `check-paths`, writes the agent hooks that hand each agent and subagent a child repo's instructions before its first tool call there (`minimap.py hooks`), and creates the `.claude/skills/` and `.agents/skills/` folders that child skills get linked into.
 2. From the home repo root, run `python3 .minimap/bin/minimap.py set <name> <path>` for every repo. It records the path in `repos.local` and the repo's `origin` remote in `repos.example`.
 3. Write `AGENTS.md`, `CLAUDE.md`, and the area files from the approved draft. When `AGENTS.md` or `CLAUDE.md` already exists, show the user how you would merge the draft into it and wait for approval.
 4. Run `check-paths --all`. Fix every hit before you go on.
@@ -44,4 +44,4 @@ Ask the user whether they want to add context that no single repo records, such 
 
 ## 7. Report
 
-List each file you wrote, each repo and its placeholder, each warning and the user's choice, and anything you skipped with the reason. Tell the user that on another machine `python3 .minimap/bin/minimap.py init-paths` fills `repos.local`, that `init-paths --root <dir> --clone` clones missing repos under one folder, and that `link` then links the child repos' skills, plugins, and MCP servers.
+List each file you wrote, each repo and its placeholder, each warning and the user's choice, and anything you skipped with the reason. Tell the user that Codex runs the new hooks only after they trust them in `/hooks`, Pi only once it trusts the project, and that on another machine `python3 .minimap/bin/minimap.py init-paths` fills `repos.local`, that `init-paths --root <dir> --clone` clones missing repos under one folder, and that `link` then links the child repos' skills, plugins, and MCP servers.

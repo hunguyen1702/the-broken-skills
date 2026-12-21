@@ -23,6 +23,10 @@ Subcommands:
                                 servers into this repo's agent config files,
                                 all kept out of git; no NAME = all repos.
                                 Alias: link-skills
+  hooks [--home DIR]            write or update the hooks of Claude Code,
+                                Codex, and Pi that load a child repo's
+                                instructions before an agent's first touch
+  hook                          run by those hooks; reads event JSON on stdin
   check-paths [--all]           fail if a tracked change holds a local path
                                 or a config file holding linked entries;
                                 .minimap/allow-paths lists files to skip
@@ -224,6 +228,7 @@ def cmd_install(a):
     out.append(install_hook(home))
     out += ensure_skill_dirs(home)
     print("\n".join(out))
+    cmd_hooks(argparse.Namespace(home=str(home)))
 
 
 def cmd_set(a):
@@ -885,6 +890,287 @@ def cmd_link(a):
         print(line)
 
 
+# ---------- hooks: load child instructions before the first touch ----------
+#
+# Agents forget rule 2 of AGENTS.md, and subagents never read it. So each agent
+# calls `minimap.py hook` before a tool runs. When the call reaches into a child
+# repo that this agent (main or subagent) has not loaded yet, the hook denies
+# it and puts the `load` output in the reason, so the rules arrive before the
+# action; the retry goes through. Context added without a deny would arrive
+# only after the tool ran. Hook files are tracked and hold no machine paths.
+
+HOOK_MARK_CMD = f"{TOOL_DIR}/minimap.py\" hook"
+CLAUDE_HOOK_CMD = f"python3 \"$CLAUDE_PROJECT_DIR/{TOOL_DIR}/minimap.py\" hook"
+CODEX_HOOK_CMD = f"python3 \"$(git rev-parse --show-toplevel)/{TOOL_DIR}/minimap.py\" hook"
+LOADED_DIR = "minimap-loaded"
+LOADED_TTL = 7 * 24 * 3600
+REASON_LIMIT = 9000  # hook text past ~10,000 chars is cut to a preview
+REMINDER = ("This is a minimap home repo. Before your first tool call into a child repo, a hook "
+            "blocks the call and returns that repo's instructions as the reason: read them, follow "
+            "them, then retry the same call. Resolve {{name}} placeholders with "
+            f"`python3 {TOOL_DIR}/minimap.py status`.")
+CLAUDE_TOOLS = "Read|Edit|Write|MultiEdit|NotebookEdit|Grep|Glob|Bash|LSP|mcp__.*"
+CODEX_TOOLS = "Bash|apply_patch|mcp__.*"
+PI_EXT = ".pi/extensions/minimap.ts"
+PI_MARK = "// minimap hook extension (managed by minimap.py hooks)"
+LOAD_CMD_RE = re.compile(r"minimap\.py[\"']?\s+load\s+[\"']?\{*([a-z0-9][a-z0-9-]*)")
+PATCH_FILE_RE = re.compile(r"^\*\*\* (?:Add|Update|Delete) File: (.+)$|^\*\*\* Move to: (.+)$", re.M)
+
+
+def hook_group(matcher, cmd):
+    group = {"hooks": [{"type": "command", "command": cmd, "timeout": 30}]}
+    return {"matcher": matcher, **group} if matcher else group
+
+
+def merge_hook_file(path, events):
+    """Replace minimap's matcher groups in a Claude-style hooks file and keep
+    every other key and hook."""
+    try:
+        data = json.loads(path.read_text()) if path.is_file() else {}
+    except ValueError as e:
+        return f"skipped {path.name}: not valid JSON ({e}); add the minimap hooks by hand"
+    hooks = data.setdefault("hooks", {})
+    for event in list(hooks):
+        hooks[event] = [g for g in hooks[event]
+                        if not any(HOOK_MARK_CMD in h.get("command", "") for h in g.get("hooks", []))]
+        if not hooks[event]:
+            del hooks[event]
+    for event, groups in events.items():
+        hooks.setdefault(event, []).extend(groups)
+    new = json.dumps(data, indent=2) + "\n"
+    if path.is_file() and path.read_text() == new:
+        return f"ok {path.as_posix()}"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(new)
+    return f"wrote {path.as_posix()}"
+
+
+def pi_extension():
+    return f"""{PI_MARK}
+// Pi counterpart of the minimap hooks in .claude/settings.json and .codex/hooks.json.
+import {{ spawnSync }} from "node:child_process";
+import {{ dirname, join }} from "node:path";
+import {{ fileURLToPath }} from "node:url";
+
+type Ctx = {{ cwd: string; sessionManager: {{ getSessionId(): string }} }};
+type ToolCall = {{ toolName: string; input: unknown }};
+type AgentStart = {{ systemPromptOptions: {{ sections: Record<string, string> }} }};
+type Pi = {{ on(event: string, handler: (event: never, ctx: Ctx) => unknown): void }};
+type HookOut = {{ hookSpecificOutput?: {{ permissionDecision?: string; permissionDecisionReason?: string }} }};
+
+const script = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "{TOOL_DIR}", "minimap.py");
+const reminder =
+\t{json.dumps(REMINDER)};
+
+function hook(input: Record<string, unknown>): HookOut {{
+	try {{
+		const r = spawnSync("python3", [script, "hook"], {{
+			input: JSON.stringify(input),
+			encoding: "utf8",
+			timeout: 30000,
+		}});
+		return JSON.parse(r.stdout || "{{}}");
+	}} catch {{
+		return {{}}; // a broken hook must never block the agent
+	}}
+}}
+
+// Pi has no subagent ids; a subagent runs as its own pi process with its own session.
+const session = (ctx: Ctx) => `pi-${{ctx.sessionManager.getSessionId()}}`;
+
+export default function (pi: Pi) {{
+	pi.on("before_agent_start", (event: AgentStart) => {{
+		event.systemPromptOptions.sections.minimap = reminder;
+	}});
+	pi.on("tool_call", (event: ToolCall, ctx: Ctx) => {{
+		const d = hook({{
+			hook_event_name: "PreToolUse",
+			session_id: session(ctx),
+			cwd: ctx.cwd,
+			tool_name: event.toolName,
+			tool_input: event.input,
+		}}).hookSpecificOutput;
+		if (d?.permissionDecision === "deny") return {{ block: true, reason: d.permissionDecisionReason }};
+	}});
+	pi.on("session_compact", (_event: unknown, ctx: Ctx) => {{
+		hook({{ hook_event_name: "PostCompact", session_id: session(ctx) }});
+	}});
+}}
+"""
+
+
+def cmd_hooks(a):
+    home = require_home(a.home)
+    claude = {
+        "SessionStart": [hook_group("startup|resume|clear|compact", CLAUDE_HOOK_CMD)],
+        "SubagentStart": [hook_group(None, CLAUDE_HOOK_CMD)],
+        "PreToolUse": [hook_group(CLAUDE_TOOLS, CLAUDE_HOOK_CMD)],
+        "PostCompact": [hook_group(None, CLAUDE_HOOK_CMD)],
+    }
+    codex = {
+        "SessionStart": [hook_group("startup|resume|clear|compact|fork", CODEX_HOOK_CMD)],
+        "SubagentStart": [hook_group(None, CODEX_HOOK_CMD)],
+        "PreToolUse": [hook_group(CODEX_TOOLS, CODEX_HOOK_CMD)],
+        "PostCompact": [hook_group(None, CODEX_HOOK_CMD)],
+    }
+    out = []
+    for rel, events in ((".claude/settings.json", claude), (".codex/hooks.json", codex)):
+        out.append(merge_hook_file(home / rel, events).replace(str(home) + "/", ""))
+    pi = home / PI_EXT
+    text = pi_extension()
+    if pi.is_file() and PI_MARK not in pi.read_text():
+        out.append(f"skipped {PI_EXT}: a file minimap did not create is there")
+    elif pi.is_file() and pi.read_text() == text:
+        out.append(f"ok {PI_EXT}")
+    else:
+        pi.parent.mkdir(parents=True, exist_ok=True)
+        pi.write_text(text)
+        out.append(f"wrote {PI_EXT}")
+    if any(x.startswith("wrote .codex") for x in out):
+        out.append("Codex runs a changed hook only after you trust it again in /hooks")
+    print("\n".join(out))
+
+
+def loaded_dir(home, data):
+    base = git("rev-parse", "--git-path", LOADED_DIR, cwd=home)
+    if base is None:
+        raise RuntimeError("home repo is not a git repo")
+    safe = lambda s: re.sub(r"[^\w.-]", "_", str(s)) or "_"
+    return home / base, home / base / safe(data.get("session_id") or "none") / safe(data.get("agent_id") or "main")
+
+
+def tool_paths(data):
+    """Every path-like string a tool call names, made absolute against cwd.
+    Symlinks stay unresolved, so reading a linked child skill is no touch."""
+    cwd = Path(data.get("cwd") or os.getcwd())
+    tool = str(data.get("tool_name") or "").lower()
+    inp = data.get("tool_input")
+    strings = []
+
+    def walk(v):
+        if isinstance(v, str):
+            strings.append(v)
+        elif isinstance(v, dict):
+            for x in v.values():
+                walk(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+
+    walk(inp)
+    words = []
+    if tool == "apply_patch":
+        for s in strings:
+            words += [m.group(1) or m.group(2) for m in PATCH_FILE_RE.finditer(s)]
+    elif tool == "bash":
+        import shlex
+        words.append(str(cwd))
+        for s in strings:
+            try:
+                parts = shlex.split(s)
+            except ValueError:
+                parts = s.split()
+            for p in parts:
+                words += [p] + [x for x in p.split("=")[1:] if x]
+    else:
+        words = [s for s in strings if "\n" not in s and len(s) < 4096]
+    paths = []
+    for w in words:
+        w = w.strip()
+        if w and (w.startswith(("/", "~", ".")) or "/" in w):
+            paths.append(Path(os.path.normpath(cwd / expand(w))))
+    return paths, strings
+
+
+def touched_repos(home, data):
+    local = read_map(home / LOCAL)
+    roots = []
+    for name, p in local.items():
+        if not p:
+            continue
+        for r in {os.path.normpath(expand(p)), os.path.realpath(expand(p))}:
+            roots.append((name, Path(r)))
+    roots.sort(key=lambda x: -len(str(x[1])))  # the deepest repo wins
+    paths, strings = tool_paths(data)
+    hit = []
+    home_s = str(home)
+    for p in paths:
+        if str(p) == home_s or str(p).startswith(home_s + os.sep):
+            continue  # also covers child skills linked into the home repo
+        real = Path(os.path.realpath(p))  # /tmp -> /private/tmp and the like
+        for name, r in roots:
+            if any(q == r or r in q.parents for q in (p, real)):
+                hit.append(name)
+                break
+    for s in strings:  # a repo path inside a larger string, such as `git -C <path>`
+        for name, r in roots:
+            if str(r) + os.sep in s or s.endswith(str(r)):
+                hit.append(name)
+                break
+    return list(dict.fromkeys(hit))
+
+
+def load_output(home, name):
+    import contextlib
+    import io
+    buf, cwd = io.StringIO(), os.getcwd()
+    try:
+        os.chdir(home)
+        with contextlib.redirect_stdout(buf):
+            cmd_load(argparse.Namespace(name=name))
+    finally:
+        os.chdir(cwd)
+    return buf.getvalue().strip()
+
+
+def hook_out(event, **fields):
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": event, **fields}}))
+
+
+def cmd_hook(a):
+    """Called by agent hooks with the event JSON on stdin. Fails open: an error
+    never blocks the agent, it only shows a warning."""
+    try:
+        data = json.loads(sys.stdin.read() or "{}")
+        event = data.get("hook_event_name", "")
+        here = Path(__file__).resolve().parent.parent.parent
+        home = here if (here / EXAMPLE).exists() else (find_home(data.get("cwd")) or require_home(None))
+        base, mine = loaded_dir(home, data)
+        if event in ("SessionStart", "SubagentStart"):
+            if event == "SessionStart" and base.is_dir():
+                import time
+                for d in base.iterdir():
+                    if d.is_dir() and time.time() - d.stat().st_mtime > LOADED_TTL:
+                        shutil.rmtree(d, ignore_errors=True)
+            hook_out(event, additionalContext=REMINDER)
+        elif event == "PostCompact":
+            shutil.rmtree(mine, ignore_errors=True)
+        elif event == "PreToolUse":
+            mine.mkdir(parents=True, exist_ok=True)
+            if str(data.get("tool_name") or "").lower() == "bash":
+                for m in LOAD_CMD_RE.finditer(str((data.get("tool_input") or {}).get("command", ""))):
+                    (mine / m.group(1)).touch()  # the agent loads it itself
+            todo = [n for n in touched_repos(home, data) if not (mine / n).exists()]
+            if not todo:
+                return
+            parts = []
+            for name in todo:
+                text = load_output(home, name)
+                if len(text) > REASON_LIMIT:
+                    parts.append(f"{{{{{name}}}}} instructions are too long for this message. Run "
+                                 f"`python3 {TOOL_DIR}/minimap.py load {name}`, read all of its output, then retry.")
+                else:
+                    parts.append(text)
+                    (mine / name).touch()
+            reason = ("Not an error: the home repo's minimap hook paused your first tool call into "
+                      f"{', '.join('{{' + n + '}}' for n in todo)} to hand you that repo's own instruction files, "
+                      "which the home repo's AGENTS.md tells you to follow there. Read and follow them, "
+                      "then retry the same call.\n\n" + "\n\n".join(parts))
+            hook_out(event, permissionDecision="deny", permissionDecisionReason=reason)
+    except (Exception, SystemExit) as e:
+        print(json.dumps({"systemMessage": f"minimap hook failed ({e!r}); child repo instructions were not checked"}))
+
+
 # ---------- check-paths ----------
 
 def cmd_check_paths(a):
@@ -1030,6 +1316,8 @@ def main(argv=None):
     s.set_defaults(fn=cmd_init_paths)
     s = sub.add_parser("load"); s.add_argument("name"); s.set_defaults(fn=cmd_load)
     s = sub.add_parser("link", aliases=["link-skills"]); s.add_argument("names", nargs="*"); s.set_defaults(fn=cmd_link)
+    s = sub.add_parser("hooks"); s.add_argument("--home"); s.set_defaults(fn=cmd_hooks)
+    s = sub.add_parser("hook"); s.set_defaults(fn=cmd_hook)
     s = sub.add_parser("check-paths"); s.add_argument("--all", action="store_true")
     s.set_defaults(fn=cmd_check_paths)
     s = sub.add_parser("prepare"); s.add_argument("path"); s.set_defaults(fn=cmd_prepare)

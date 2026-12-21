@@ -7,7 +7,7 @@ The skills you call yourself in the workflow the [README](../README.md#the-main-
 | Skill | What it does | Use when | Source |
 | --- | --- | --- | --- |
 | [`setup-the-broken-skills`](../skills/engineering/setup-the-broken-skills/SKILL.md) | Records the repo's issue tracker, labels, and domain doc rules in `.the-broken-skills/`, committed or kept out of git. | Once per repo, before the first plan. Needs `python3`. | Adapted from mattpocock/skills `setup-matt-pocock-skills` (MIT) |
-| [`minimap`](../skills/productivity/minimap/SKILL.md) | Builds a home repo that maps your other repos and loads each one's rules, skills, and MCP servers on demand. | You work across several repos and want one place to start sessions from. Needs `python3`. | Inspired by [The Home Repo Pattern](https://www.aihero.dev/the-home-repo-pattern) |
+| [`minimap`](../skills/productivity/minimap/SKILL.md) | Builds a home repo that maps your other repos and loads each one's rules, skills, plugins, and MCP servers on demand; hooks hand every agent and subagent a repo's rules before its first touch. | You work across several repos and want one place to start sessions from. Needs `python3`. | Inspired by [The Home Repo Pattern](https://www.aihero.dev/the-home-repo-pattern) |
 
 ## Plan
 

@@ -14,6 +14,9 @@ Use the **flat** layout when the home repo maps 6 repos or fewer in a single are
 ├── repos.local            # gitignored: name: <absolute path>
 ├── .minimap/allow-paths   # optional: files check-paths skips
 ├── .gitignore
+├── .claude/settings.json  # tracked: minimap hooks for Claude Code
+├── .codex/hooks.json      # tracked: minimap hooks for Codex
+├── .pi/extensions/minimap.ts  # tracked: minimap hooks for Pi
 ├── maps/
 │   └── <area>.md          # one file per area: repo blocks and the area's knowledge index
 ├── docs/knowledge/
@@ -35,7 +38,7 @@ This repo holds no product code. It maps the repos below so you can work across 
 ## Rules
 
 1. `{{name}}` is a placeholder for a repo. Resolve it with `python3 .minimap/bin/minimap.py status`. Never write a local path into a tracked file.
-2. Before you read or edit anything in a repo, run `python3 .minimap/bin/minimap.py load <name>` and follow the instructions it prints. If the repo is not on this machine, ask the user where to clone it.
+2. Before you read or edit anything in a repo, run `python3 .minimap/bin/minimap.py load <name>` and follow the instructions it prints. If the repo is not on this machine, ask the user where to clone it. A hook blocks your first tool call into a repo and returns this same output as the reason; read it, then retry the call.
 3. Inside a repo, its own rules apply, except where a rule in this file says otherwise. When a rule here overrides a repo rule, first print:
    `Warning: {{name}} rule "<repo rule>" conflicts with home rule "<home rule>". Following the home rule.`
 4. Read the map top-down. Open an area file only when the task reaches that area, and a knowledge entry only when the task touches its topic.

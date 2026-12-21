@@ -1,6 +1,6 @@
 # Update a home repo
 
-Run every command from the home repo root with `python3 .minimap/bin/minimap.py`. First copy `<minimap>/scripts/minimap.py` over `.minimap/bin/minimap.py`, so the home repo runs the current script, and mention it in the report when the file changed.
+Run every command from the home repo root with `python3 .minimap/bin/minimap.py`. First copy `<minimap>/scripts/minimap.py` over `.minimap/bin/minimap.py`, so the home repo runs the current script, and mention it in the report when the file changed. Then run `hooks`, so the agent hooks match the script; when it rewrote `.codex/hooks.json`, tell the user to trust the hooks again in Codex's `/hooks`. When rule 2 of `AGENTS.md` lacks the hook sentence of `references/templates.md`, propose adding it.
 
 Read `AGENTS.md` and only the area files the job touches. Change only the parts the job needs, and show the draft of each change before writing it.
 

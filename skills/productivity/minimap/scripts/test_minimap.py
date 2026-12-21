@@ -76,11 +76,99 @@ def main():
         run("remove", "ghost", cwd=home)
         assert "ghost" not in (home / "repos.example").read_text()
 
+        check_hooks(tmp, home, wallet)
         check_link_skills(tmp)
         check_link_config(tmp)
         check_allow_paths(tmp)
         check_prepare_restore(tmp)
     print("ok")
+
+
+def hook(home, **event):
+    r = subprocess.run([sys.executable, str(SCRIPT), "hook"], cwd=home, input=json.dumps(event),
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout) if r.stdout.strip() else {}
+
+
+def denied(res):
+    return res.get("hookSpecificOutput", {}).get("permissionDecision") == "deny"
+
+
+def check_hooks(tmp, home, wallet):
+    # install wrote all three hook files, with no machine path in them.
+    settings = json.loads((home / ".claude/settings.json").read_text())
+    assert {"SessionStart", "SubagentStart", "PreToolUse", "PostCompact"} <= set(settings["hooks"]), settings
+    assert (home / ".codex/hooks.json").is_file() and (home / ".pi/extensions/minimap.ts").is_file()
+    for f in (".claude/settings.json", ".codex/hooks.json", ".pi/extensions/minimap.ts"):
+        assert str(tmp) not in (home / f).read_text(), f
+
+    # hooks keeps the user's own hooks and keys, and a rerun changes nothing.
+    settings["hooks"]["PreToolUse"].append({"matcher": "Bash", "hooks": [{"type": "command", "command": "mine"}]})
+    settings["model"] = "x"
+    (home / ".claude/settings.json").write_text(json.dumps(settings))
+    run("hooks", cwd=home)
+    again = run("hooks", cwd=home).stdout
+    assert "ok .claude/settings.json" in again and "ok .codex/hooks.json" in again, again
+    settings = json.loads((home / ".claude/settings.json").read_text())
+    cmds = [h["command"] for g in settings["hooks"]["PreToolUse"] for h in g["hooks"]]
+    assert cmds.count("mine") == 1 and sum("minimap.py\" hook" in c for c in cmds) == 1, cmds
+    assert settings["model"] == "x"
+    (home / ".pi/extensions/minimap.ts").write_text("// mine\n")
+    assert "skipped .pi/extensions/minimap.ts" in run("hooks", cwd=home).stdout
+    (home / ".pi/extensions/minimap.ts").unlink()
+    run("hooks", cwd=home)
+
+    start = hook(home, hook_event_name="SessionStart", session_id="s1", cwd=str(home))
+    assert "minimap home repo" in start["hookSpecificOutput"]["additionalContext"], start
+    sub = hook(home, hook_event_name="SubagentStart", session_id="s1", agent_id="a1", cwd=str(home))
+    assert "minimap home repo" in sub["hookSpecificOutput"]["additionalContext"], sub
+
+    # The first touch is denied with the instructions; the retry goes through.
+    read = dict(hook_event_name="PreToolUse", session_id="s1", cwd=str(home),
+                tool_name="Read", tool_input={"file_path": str(wallet / "svc/x.go")})
+    first = hook(home, **read)
+    assert denied(first), first
+    reason = first["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "first tool call into {{wallet}}" in reason and "Use tabs." in reason, reason
+    assert hook(home, **read) == {}
+    # Each subagent gets its own first touch.
+    assert denied(hook(home, **read, agent_id="a1"))
+    assert hook(home, **read, agent_id="a1") == {}
+    # Compaction forgets what the agent loaded.
+    hook(home, hook_event_name="PostCompact", session_id="s1", cwd=str(home))
+    assert denied(hook(home, **read))
+
+    # Bash: absolute paths, `cd` targets, and `git -C`; home repo paths are no touch.
+    def bash(cmd, session, cwd=home):
+        return hook(home, hook_event_name="PreToolUse", session_id=session, cwd=str(cwd),
+                    tool_name="Bash", tool_input={"command": cmd})
+    assert bash("ls AGENTS.md .claude/skills && cat repos.example", "s2") == {}
+    assert denied(bash(f"cd {wallet} && make test", "s3"))
+    assert denied(bash(f"git -C '{wallet}' log", "s4"))
+    assert denied(bash("cat svc/AGENTS.md", "s5", cwd=wallet)), "a cwd inside a child repo is a touch"
+    # Running load by hand marks the repo, so the agent is not blocked again.
+    assert bash("python3 .minimap/bin/minimap.py load wallet", "s6") == {}
+    assert bash(f"cat {wallet}/AGENTS.md", "s6") == {}
+    # Codex edits go through apply_patch.
+    patch = f"*** Begin Patch\n*** Update File: {wallet}/svc/x.go\n@@\n-a\n+b\n*** End Patch\n"
+    assert denied(hook(home, hook_event_name="PreToolUse", session_id="s7", cwd=str(home),
+                       tool_name="apply_patch", tool_input={"command": patch}))
+    # A path through a symlink (macOS /tmp -> /private/tmp) still counts; a child
+    # skill linked into the home repo does not.
+    (tmp / "alias").symlink_to(wallet.parent)
+    assert denied(hook(home, **{**read, "session_id": "s8", "tool_input": {"file_path": str(tmp / "alias/wallet/AGENTS.md")}}))
+    (home / ".claude/skills/wallet--x").symlink_to(wallet / "svc")
+    assert hook(home, **{**read, "session_id": "s9", "tool_input": {"file_path": str(home / ".claude/skills/wallet--x/AGENTS.md")}}) == {}
+    (home / ".claude/skills/wallet--x").unlink()
+    # Pi tool names are lower case and use `path`.
+    assert denied(hook(home, hook_event_name="PreToolUse", session_id="pi-1", cwd=str(home),
+                       tool_name="read", tool_input={"path": str(wallet / "AGENTS.md")}))
+
+    # A broken input fails open with a warning.
+    r = subprocess.run([sys.executable, str(SCRIPT), "hook"], cwd=home, input="{oops",
+                       capture_output=True, text=True)
+    assert r.returncode == 0 and "minimap hook failed" in json.loads(r.stdout)["systemMessage"], r.stdout
 
 
 def out(*args, cwd):
