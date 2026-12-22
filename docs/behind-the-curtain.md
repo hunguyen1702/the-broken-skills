@@ -16,7 +16,7 @@ The skills outside [the main workflow](the-main-workflow.md): the ones other ski
 
 | Skill | What it does | When it runs | Source |
 | --- | --- | --- | --- |
-| [`bootstrap-repo`](../skills/engineering/bootstrap-repo/SKILL.md) | Sets up the dev foundation of a greenfield repo: language version, lint, tests, CI, hooks, and agent instructions. | Loaded by `shape` when the repo has no setup, or you call it on a new project. | |
+| [`bootstrap-repo`](../skills/engineering/bootstrap-repo/SKILL.md) | Sets up the dev foundation of a greenfield repo: language version, lint, tests, CI, hooks, agent instructions, and an optional project layout. | Loaded by `shape` when the repo has no setup, or you call it on a new project. | |
 | [`codebase-design`](../skills/engineering/codebase-design/SKILL.md) | Shared vocabulary for designing deep modules: interface, seam, adapter, depth, leverage. | Loads when a module's interface is designed or changed. | Copied from mattpocock/skills (MIT) |
 | [`commit-changes`](../skills/engineering/commit-changes/SKILL.md) | Groups changes into ordered commits with Conventional Commits messages. | Loads when the agent is about to commit. | |
 | [`consolidate-knowledge`](../skills/engineering/consolidate-knowledge/SKILL.md) | Audits agent instructions and docs for conflicts, stale points, and duplicates, and files one issue. | You call it when the docs feel bloated. | |
