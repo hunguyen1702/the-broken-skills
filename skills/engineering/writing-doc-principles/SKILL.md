@@ -1,11 +1,11 @@
 ---
-name: write-docs
-description: Rules for writing any doc in a repo that is not code, such as a README, design notes, or a file under docs/. Use when creating or editing such a doc, on your own or when another skill writes one. Not for code comments.
+name: writing-doc-principles
+description: Principles for writing a repo's docs, such as a README, design notes, or a file under docs/. Use when creating or editing a doc that is not a code file. Not for files another skill writes in its own format, such as journal logs, research findings, specs, or tickets, and not for docs whose rules the repo's instructions already set.
 ---
 
-# Write Docs
+# Writing Doc Principles
 
-A doc earns its place only when it tells the reader something the repo cannot already tell them. Apply every rule below to every doc you create or edit. When the repo's agent instructions or docs set a different rule for a kind of doc, follow the repo's rule for that kind.
+A doc earns its place only when it tells the reader something the repo cannot already tell them. Apply every rule below to every doc you create or edit. When the repo's instructions set rules for a kind of doc, or another skill sets the format of the file it writes, follow those instead.
 
 ## Rules
 
