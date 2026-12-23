@@ -44,6 +44,7 @@ The skills outside [the main workflow](the-main-workflow.md): the ones other ski
 | [`dig-in`](../skills/productivity/dig-in/SKILL.md) | Digs into a topic at your goal and level, with a fresh researcher per part. | You call it to learn a topic in depth. | |
 | [`handoff`](../skills/productivity/handoff/SKILL.md) | Compacts the conversation into a handoff document for the next session. | You call it before you start a new session. | Adapted from mattpocock/skills (MIT) |
 | [`huh`](../skills/productivity/huh/SKILL.md) | Explains again, in simple words, something you did not understand. | You call it when a reply lost you. | |
+| [`in-your-own-words`](../skills/productivity/in-your-own-words/SKILL.md) | Restates in its own words what it thinks your goals are and what problem you are trying to solve. | You call it to check that the agent understood you. | Copied from pstack (MIT) |
 | [`journal`](../skills/productivity/journal/SKILL.md) | Logs decisions, corrections, and open questions turn by turn so a new session can pick the work up. | Loaded by `shape`, or you call it; `off` stops it. Needs `python3`. | |
 | [`loop`](../skills/productivity/loop/SKILL.md) | Repeats a piece of work in rounds until a checkable outcome holds or a limit is reached. | Loads when you or a skill ask to loop until an outcome is met. | |
 | [`name-session`](../skills/productivity/name-session/SKILL.md) | Names the current session with local Ollama. | You call it to name a session. | |
