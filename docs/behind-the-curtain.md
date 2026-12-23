@@ -41,6 +41,7 @@ The skills outside [the main workflow](the-main-workflow.md): the ones other ski
 | --- | --- | --- | --- |
 | [`be-short`](../skills/productivity/be-short/SKILL.md) | Answers only the question asked, short and on point. | You call it for a quick answer. | |
 | [`better-talk`](../skills/productivity/better-talk/SKILL.md) | Chat replies that answer first, judge claims on the facts, and ask questions you can answer at once. | Always on: hooks load it at session start. | |
+| [`council`](../skills/productivity/council/SKILL.md) | Puts a decision to several models through an OpenAI-compatible gateway; they answer alone, rank each other anonymously, and a chairman model concludes. | You call it for a decision worth several opinions. Needs `python3` and a gateway such as 9router or OpenRouter. | Flow from karpathy/llm-council |
 | [`dig-in`](../skills/productivity/dig-in/SKILL.md) | Digs into a topic at your goal and level, with a fresh researcher per part. | You call it to learn a topic in depth. | |
 | [`handoff`](../skills/productivity/handoff/SKILL.md) | Compacts the conversation into a handoff document for the next session. | You call it before you start a new session. | Adapted from mattpocock/skills (MIT) |
 | [`huh`](../skills/productivity/huh/SKILL.md) | Explains again, in simple words, something you did not understand. | You call it when a reply lost you. | |

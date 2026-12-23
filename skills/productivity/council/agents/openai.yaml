@@ -1,0 +1,5 @@
+interface:
+  display_name: "Council"
+  short_description: "Ask several models through a gateway, then let a chairman decide"
+policy:
+  allow_implicit_invocation: false
