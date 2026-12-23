@@ -1,0 +1,5 @@
+interface:
+  display_name: "Write Docs"
+  short_description: "Write repo docs that hold only what code cannot show"
+policy:
+  allow_implicit_invocation: true

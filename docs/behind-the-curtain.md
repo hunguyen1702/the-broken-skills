@@ -34,6 +34,7 @@ The skills outside [the main workflow](the-main-workflow.md): the ones other ski
 | [`tdd`](../skills/engineering/tdd/SKILL.md) | Test-driven development in red-green slices, testing only at agreed seams. | Loaded by the build skills, or when you ask for test-first work. | Adapted from mattpocock/skills and pstack (MIT) |
 | [`test-writing-principles`](../skills/engineering/test-writing-principles/SKILL.md) | Principles for good tests and for choosing a real dependency or a test double. | Loads when the agent writes or changes tests. | Adapted from mattpocock/skills (MIT) |
 | [`vet`](../skills/engineering/vet/SKILL.md) | Checks a point from the conversation against standards, best practice, and successful projects, each claim cited. | You call it to verify a claim before you rely on it. | |
+| [`write-docs`](../skills/engineering/write-docs/SKILL.md) | Rules for any repo doc that is not code: record only what code and git history don't show, and update the doc on a topic instead of adding one. Repo rules override it. | Loads when the agent creates or edits a doc, or from `lean-change`. | |
 
 ## Productivity
 
