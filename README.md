@@ -21,29 +21,35 @@ Thank you for sharing your thinking so openly.
 
 ## Install
 
-All three agents install from a local clone. Replace `<path>` with the clone's absolute path.
+All three agents install straight from the GitHub repo. Claude Code and Codex first add the repo as a marketplace, then install the plugin from it.
 
 Claude Code:
 
 ```bash
-claude plugin marketplace add <path>
+claude plugin marketplace add https://github.com/hunguyen1702/the-broken-skills
 claude plugin install the-broken-skills@the-broken-skills
 ```
 
 Codex (trust the plugin hooks in `/hooks` after installing):
 
 ```bash
-codex plugin marketplace add <path>
+codex plugin marketplace add https://github.com/hunguyen1702/the-broken-skills
 codex plugin add the-broken-skills@the-broken-skills
 ```
 
 Pi:
 
 ```bash
-pi install <path>
+pi install https://github.com/hunguyen1702/the-broken-skills
 ```
 
-To update, pull the clone, then run `claude plugin update the-broken-skills@the-broken-skills` on Claude Code, reinstall with `codex plugin add` on Codex, or run `/reload` on Pi.
+To update:
+
+- Claude Code: run `claude plugin marketplace update the-broken-skills`, then `claude plugin update the-broken-skills@the-broken-skills`.
+- Codex: run `codex plugin marketplace upgrade`, then reinstall with `codex plugin add the-broken-skills@the-broken-skills`.
+- Pi: run `pi update https://github.com/hunguyen1702/the-broken-skills`.
+
+To work on the skills, install from a local clone instead: pass the clone's absolute path in place of the GitHub URL in each command above. To update a local install, pull the clone, then run `claude plugin update the-broken-skills@the-broken-skills` on Claude Code, reinstall with `codex plugin add` on Codex, or run `/reload` on Pi.
 
 Then run `setup-the-broken-skills` once in each repo you work in. It records the repo's issue tracker, labels, and domain doc rules in a hidden `.the-broken-skills/` folder, the repo's state that travels with the skills.
 
