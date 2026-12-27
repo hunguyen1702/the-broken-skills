@@ -30,7 +30,7 @@ Create the integration branch from the default branch, and record the commit it 
 
 ## 4. Build the frontier
 
-For each ticket on the frontier, start a fresh implementer subagent with a fresh context window, in its own worktree on its own branch based on the integration branch tip. Run implementers in the background where you can, so independent tickets build at the same time. Brief each one with context pointers: the ticket, the spec, the notes folder, and the absolute path of [TICKET-IMPLEMENTATION.md](../implement/TICKET-IMPLEMENTATION.md), which it follows with the integration branch as its base. Before reporting done, it merges the integration branch tip into its own branch.
+For each ticket on the frontier, start a fresh implementer subagent with a fresh context window, in its own worktree on its own branch based on the integration branch tip, created with the "worktree" skill. Run implementers in the background where you can, so independent tickets build at the same time. Brief each one with context pointers: the ticket, the spec, the notes folder, and the absolute path of [TICKET-IMPLEMENTATION.md](../implement/TICKET-IMPLEMENTATION.md), which it follows with the integration branch as its base. Before reporting done, it merges the integration branch tip into its own branch.
 
 Done for a ticket when its implementer reports the ticket committed and its branch up to date with the integration branch.
 

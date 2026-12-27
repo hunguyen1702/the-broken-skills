@@ -1,0 +1,5 @@
+interface:
+  display_name: "Worktree"
+  short_description: "Find or create a worktree with ignored files carried over"
+policy:
+  allow_implicit_invocation: true
