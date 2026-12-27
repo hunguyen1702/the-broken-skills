@@ -52,6 +52,7 @@ The skills outside [the main workflow](the-main-workflow.md): the ones other ski
 | [`name-session`](../skills/productivity/name-session/SKILL.md) | Names the current session with local Ollama. | You call it to name a session. | |
 | [`namer-service`](../skills/productivity/namer-service/SKILL.md) | Checks and starts the Ollama service that `name-session` uses. | You call it when naming fails. | |
 | [`optimize-my-usage`](../skills/productivity/optimize-my-usage/SKILL.md) | Sets up staggered usage-window triggers and isolated Claude Code and Codex profiles. | You call it to spread subscription usage across the day. Needs Python 3.10+. | |
+| [`refine-prompt`](../skills/productivity/refine-prompt/SKILL.md) | Rewrites your rough prompt into a clear, precise one without adding to it, asks for approval, then carries it out. | You call it with the prompt to refine. | |
 | [`tldr`](../skills/productivity/tldr/SKILL.md) | Summarizes an article in its own structure, keeping the argument chain and why behind each claim. | You call it on a URL, pasted text, or file. | |
 | [`to-todo`](../skills/productivity/to-todo/SKILL.md) | Records work for later as tickets labelled `todo`. | You call it to park an idea. | |
 

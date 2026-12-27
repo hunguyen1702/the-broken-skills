@@ -1,0 +1,5 @@
+interface:
+  display_name: "Refine Prompt"
+  short_description: "Refine a rough prompt, approve it, then run it"
+policy:
+  allow_implicit_invocation: false
