@@ -38,13 +38,13 @@ Done for a ticket when its implementer reports the ticket committed and its bran
 
 Merge each finished ticket into the integration branch with a merger subagent, which resolves any conflict against the spec. When a merge changes the frontier, go back to step 4 for the new tickets.
 
-After each merge, close the ticket with a comment naming the integration branch and the merge commit, so the ticket shows where its work landed. Leave the spec open.
+After each merge, close the ticket with a comment naming the integration branch and the merge commit, so the ticket shows where its work landed. Leave the spec open. Then load the "cleanup" skill for the ticket's branch, unless the skill you follow keeps that ticket's worktree.
 
 Done when every ticket is merged and closed, or every ticket left is waiting on one that cannot finish.
 
-## 6. Clean up
+## 6. Report
 
-Remove every implementer worktree. Report the integration branch, the tickets merged, and any ticket that did not finish with the reason.
+Report the integration branch, the tickets merged, and any ticket that did not finish with the reason. Keep the worktrees of unfinished or kept tickets, and report their paths, since the user resumes from them.
 
 ## Without subagents
 

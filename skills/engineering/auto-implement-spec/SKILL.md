@@ -31,7 +31,7 @@ Build and merge every ticket without review. Then follow [REVIEW-LOOP.md](../aut
 
 When an implementer reports its ticket done, follow [REVIEW-LOOP.md](../auto-implement/REVIEW-LOOP.md) on that ticket's worktree, with the integration branch as the fixed point: the implementer merged its tip in, so the diff holds this ticket's work only.
 
-A ticket whose loop did not end blocked goes to the merger. Tickets review independently, so one ticket's loop never holds up another's.
+A ticket whose loop did not end blocked goes to the merger. When it merges with findings still open, keep its worktree for the user instead of cleaning it up. Tickets review independently, so one ticket's loop never holds up another's.
 
 When a ticket's loop ends blocked, pause that ticket and every ticket it blocks, and tell the user at once: the ticket, why its loop stopped, and the questions to answer. Keep building and reviewing the tickets that do not depend on it. Once the user answers, carry the ticket on from where it paused.
 
@@ -42,3 +42,7 @@ When every ticket is merged and no review loop ended blocked, push the integrati
 Otherwise open no PR. Report the paused tickets, or the escalated findings of the default-mode loop, with the questions to answer.
 
 Either way, report the tickets merged, the follow-up issues created, the open findings of every loop, and the rejected and nit findings left unfixed.
+
+## After the PR
+
+When you opened a PR, wait for it to close, checking its state every few minutes without a time limit. When it merges, load the "cleanup" skill for the integration branch. When it closes unmerged, clean up nothing and tell the user.

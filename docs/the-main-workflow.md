@@ -25,9 +25,9 @@ The skills you call yourself in the workflow the [README](../README.md#the-main-
 | Skill | What it does | Use when | Source |
 | --- | --- | --- | --- |
 | [`implement`](../skills/engineering/implement/SKILL.md) | Builds one ticket test-first and commits, without review or PR. | You want to drive the review of each ticket yourself. | Adapted from mattpocock/skills (MIT) |
-| [`implement-spec`](../skills/engineering/implement-spec/SKILL.md) | Builds every ticket of a spec in parallel worktrees and merges them into one integration branch, without review or PR. | You want a whole spec built and will review the result yourself. | Adapted from mattpocock/skills (MIT) |
+| [`implement-spec`](../skills/engineering/implement-spec/SKILL.md) | Builds every ticket of a spec in parallel worktrees and merges them into one integration branch, without review or PR, cleaning up each ticket's worktree after it merges. | You want a whole spec built and will review the result yourself. | Adapted from mattpocock/skills (MIT) |
 | [`auto-implement`](../skills/engineering/auto-implement/SKILL.md) | Builds one ticket, loops review and fixes until clean, and opens a PR that closes the ticket. | You trust the agent with one ticket end to end. | "Never block on the human" from pstack (MIT) |
-| [`auto-implement-spec`](../skills/engineering/auto-implement-spec/SKILL.md) | Builds a whole spec, runs the review loop over it (or per ticket with `--strict`), and opens one PR. | You trust the agent with a whole spec end to end. | "Never block on the human" from pstack (MIT) |
+| [`auto-implement-spec`](../skills/engineering/auto-implement-spec/SKILL.md) | Builds a whole spec, runs the review loop over it (or per ticket with `--strict`), and opens one PR, then cleans up once the PR merges. | You trust the agent with a whole spec end to end. | "Never block on the human" from pstack (MIT) |
 | [`quick-change`](../skills/engineering/quick-change/SKILL.md) | Builds a small change from chat on a new branch, runs the review loop, and opens a PR. | The change is too small for a spec or ticket. | |
 
 ## Review
