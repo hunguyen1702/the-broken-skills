@@ -42,7 +42,3 @@ When every ticket is merged and no review loop ended blocked, push the integrati
 Otherwise open no PR. Report the paused tickets, or the escalated findings of the default-mode loop, with the questions to answer.
 
 Either way, report the tickets merged, the follow-up issues created, the open findings of every loop, and the rejected and nit findings left unfixed.
-
-## After the PR
-
-When you opened a PR, wait for it to close, checking its state every few minutes without a time limit. When it merges, load the "cleanup" skill for the integration branch. When it closes unmerged, clean up nothing and tell the user.
